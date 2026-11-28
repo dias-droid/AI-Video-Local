@@ -11,6 +11,10 @@ import tarfile
 import tempfile
 import zipfile
 
+# The Windows product has its own release cadence from the shared app and Linux package.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "setupwork" / "src"))
+from setup_engine import RELEASE as WINDOWS_VERSION
+
 work = Path(os.environ.get("LTX_SHELL_WORK", Path(__file__).resolve().parent)).resolve()
 app = Path(sys.argv[1]).resolve()
 release = work / 'win-x64'
@@ -28,6 +32,7 @@ def verify(file, algorithm, expected):
 verify(work/'electron.zip', 'sha256', bytes.fromhex(expected_electron_sha256))
 verify(work/'koffi-win32-x64.tgz', 'sha512', base64.b64decode(expected_koffi_sha512))
 upstream_manifest = json.loads((app / 'package.json').read_text(encoding='utf-8'))
+upstream_manifest['version'] = WINDOWS_VERSION
 product_name = upstream_manifest['productName']
 launcher = release / (product_name + '.exe')
 old_launcher = release / 'LTX Desktop AMD.exe'
@@ -114,6 +119,11 @@ for required in ['dist/index.html','dist-electron/main.js','dist-electron/preloa
 for src,dest in [(app/'resources/explore-assets',resources/'explore-assets'),(app/'dist-remote',resources/'dist-remote')]:
     shutil.copytree(src,dest,dirs_exist_ok=True,ignore=shutil.ignore_patterns('*.map'))
 shutil.copy2(app/'resources/icon.ico', resources/'icon.ico')
+shutil.copy2(app.parent / 'checks/check_gfx1151_sdpa.py', resources / 'check_gfx1151_sdpa.py')
+comfy_notices = resources / 'licenses' / 'comfyui'
+comfy_notices.mkdir(parents=True, exist_ok=True)
+for filename in ('LICENSE', 'CORE-SOURCE.md'):
+    shutil.copy2(app.parent / 'vendor/ComfyUI' / filename, comfy_notices / filename)
 for path in (app/'backend').rglob('*'):
     if path.is_file() and not {'tests','__pycache__','.venv'}.intersection(path.parts) and (path.suffix in ['.py','.sql','.json'] or path.name=='pyproject.toml'):
         dest = resources/path.relative_to(app)

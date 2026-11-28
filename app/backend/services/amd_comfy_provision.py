@@ -18,6 +18,7 @@ from pathlib import Path, PurePosixPath
 from filelock import FileLock
 
 from runtime_config.community_runtime import LocalVideoBackend
+from services.amd_comfy_sdpa import prepare_rocm_sdpa
 from services.amd_h3_mps import prepare_h3_mps_core, register_h3_metal_node
 
 CORE_VERSION = "0.38.0"
@@ -143,12 +144,17 @@ def provision_private_comfy(
                       layout.user_dir, layout.temp_dir, layout.root / "cache" / "tmp"):
         directory.mkdir(parents=True, exist_ok=True)
     metal = layout.platform == "darwin" and layout.backend == "mps"
-    if not metal and not needs_install(layout):
+    patch_core = None
+    if layout.backend == "rocm":
+        patch_core = prepare_rocm_sdpa
+    elif metal:
+        patch_core = register_h3_metal_node
+    if patch_core is None and not needs_install(layout):
         return layout
     with FileLock(str(layout.root / "provision.lock"), timeout=120):
-        # The preceding release has the same core and wheel receipt. Add our
-        # Mac registration atomically before the next start, reusing that installation.
-        if not needs_install(layout) and (not metal or register_h3_metal_node(layout.core_dir)):
+        # Earlier releases have valid core receipts. Upgrade their known source
+        # before launch without downloading models or installing dependencies again.
+        if not needs_install(layout) and (patch_core is None or patch_core(layout.core_dir)):
             return layout
         archive = layout.asset_dir / ARCHIVE_NAME
         if not archive.is_file():
@@ -160,12 +166,12 @@ def provision_private_comfy(
             stage = Path(temporary) / "new"
             stage.mkdir()
             _extract_verified(archive, stage)
+            if patch_core is not None and not patch_core(stage):
+                raise ValueError(f"Unexpected {layout.backend} worker source in the bundled ComfyUI archive.")
             if layout.platform in ("darwin", "linux"):
                 from services.comfy_posix_wheels import manifest_file, provision_wheels
                 if metal:
                     prepare_h3_mps_core(stage)
-                    if not register_h3_metal_node(stage):
-                        raise ValueError("Unexpected built-in node loader in the bundled ComfyUI archive.")
                 provision_wheels(manifest_file(layout.platform), layout.root / "cache" / "wheels",
                                  stage / ".ltx-site", progress)
             backup = Path(temporary) / "old"

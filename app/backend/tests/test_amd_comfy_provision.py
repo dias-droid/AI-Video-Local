@@ -57,6 +57,32 @@ def test_corrupt_packaged_archive_cannot_replace_existing_core(tmp_path: Path):
     assert not list(layout.core_dir.parent.glob(".setup-*"))
 
 
+def test_radeon_upgrade_preserves_existing_models_and_repairs_unknown_worker_source(tmp_path: Path):
+    from services.amd_comfy_provision import _extract_verified
+
+    layout = layout_with_payload(tmp_path)
+    layout.core_dir.mkdir(parents=True)
+    archive = layout.asset_dir / ARCHIVE_NAME
+    _extract_verified(archive, layout.core_dir)  # Valid receipt left by the previous installer.
+    layout.models_dir.mkdir(parents=True)
+    model = layout.models_dir / "existing.safetensors"
+    model.write_bytes(b"already downloaded")
+    source = layout.core_dir / "comfy/ops.py"
+    assert b"SDPA_KV_L2_BYTES" not in source.read_bytes()
+    # Absence of the archive proves the in-place upgrade needs no re-extraction.
+    held = archive.rename(archive.with_suffix(".held"))
+    provision_private_comfy(layout)
+    patched = source.read_bytes()
+    assert b"SDPA_KV_L2_BYTES" in patched
+    identity = source.stat().st_ino
+    provision_private_comfy(layout)
+    assert source.stat().st_ino == identity
+    held.rename(archive)
+    source.write_bytes(patched + b"\n# damaged source\n")
+    provision_private_comfy(layout)
+    assert source.read_bytes() == patched and model.read_bytes() == b"already downloaded"
+
+
 @pytest.mark.parametrize("backend", ["cuda", "rocm"])
 def test_isolated_launch_resolves_private_modules_and_propagates_comfy_arguments(tmp_path: Path, backend, monkeypatch):
     layout = layout_with_payload(tmp_path, backend)
@@ -64,6 +90,7 @@ def test_isolated_launch_resolves_private_modules_and_propagates_comfy_arguments
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", visible)
     monkeypatch.setenv("LTX_H3_M5_INT8", "0")
     provision_private_comfy(layout)
+    assert (b"SDPA_KV_L2_BYTES" in (layout.core_dir / "comfy/ops.py").read_bytes()) == (backend == "rocm")
     layout.python_exe.parent.mkdir(parents=True)
     layout.python_exe.touch()
     layout.extra_packages.mkdir(parents=True)
@@ -132,6 +159,7 @@ def test_posix_setup_selects_the_platform_worker_and_keeps_app_bundle_read_only(
         expected_python.parent.mkdir(parents=True)
         expected_python.touch()
     provision_private_comfy(layout)
+    assert b"SDPA_KV_L2_BYTES" not in (layout.core_dir / "comfy/ops.py").read_bytes()
     args, env, _ = private_comfy_command(layout, 49178)
     assert Path(args[0]) == expected_python
     assert "-B" in args and env["LTX_COMFY_GPU_PROBE"] == backend

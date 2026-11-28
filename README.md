@@ -2,7 +2,7 @@
 
 Original LTX Desktop by Lightricks. Community fork by Peter Beery / SpaceSpeak.com. The fork ships online installers for native Apple silicon, Windows x64 and Ubuntu x86-64. Windows supports NVIDIA CUDA and the gfx1151 Radeon 8040S, 8050S and 8060S in the Ryzen AI Max family. Existing AMD installations keep their app name, installation location and user data.
 
-The Mac online installer is **1.3.3-community.6**. The Windows and Ubuntu online installers are **1.3.3-community.5**.
+The **1.3.3-community.7** source release ships the Windows x64 online installer at **community.7**, the Apple silicon online installer at **community.6**, and the Ubuntu NVIDIA online installer at **community.5**. The new rendering change targets the Windows Radeon runtime.
 
 ## Deployment differences in this release
 
@@ -16,6 +16,10 @@ All three desktop installers list **MiniMax H3 FL2VA Base**, **FL2VA 8-step Turb
 | Native macOS, other eligible Apple silicon | Yes | Standard PyTorch Metal (MPS) | Unavailable | Unavailable |
 | Ubuntu 22.04+ x86-64, supported NVIDIA CUDA | Yes | Yes, CUDA | Unavailable | Unavailable |
 | API-only installations, including the Parallels Display Adapter | Unavailable | Catalog only | Unavailable | Unavailable |
+
+**Radeon performance in community.7.** The Windows installer upgrades the private ComfyUI worker for the Radeon 8040S, 8050S and 8060S (`gfx1151`). When ComfyUI selects PyTorch attention, the worker arranges large key/value tensors contiguously before calling scaled dot-product attention. For MiniMax H3 INT8 on a Windows 8060S, the upstream author measured **33m 55s → 10m 50s** for an 864×480, 124-frame, 20-step image-to-video render and reported identical video and audio. That timing is from the upstream benchmark. The fork also includes a model-free timing check for the installed GPU. [Upstream change and measurements](https://github.com/Comfy-Org/ComfyUI/pull/16726)
+
+Windows NVIDIA and Ubuntu NVIDIA use CUDA. Mac uses Metal, with the M5 INT8 kernel described below. The Radeon change applies to the LTX-managed worker. A separately installed ComfyUI supplies its own attention implementation, and native LTX and API rendering use separate paths.
 
 - **Mac.** Local tools require macOS 26+ and at least 24 GiB unified memory to pass the app’s eligibility check. This is the native LTX app threshold. Peak memory for a full H3 render on M5 Pro has not been measured. The Mac profile uses an FP16 video decoder and a Metal-compatible padding operation. The Mac build uses the bundled private worker for H3. Windows and Linux may also use an existing compatible local ComfyUI server when LTX can verify its GPU identity. The Mac installer is arm64. Intel Macs have no installer in this release.
 - **Windows and Linux.** CUDA and Windows Radeon use the INT8 H3 video decoder. Linux ships an amd64 Ubuntu installer for NVIDIA. This release has no Linux Radeon, Linux arm64 or native Windows-on-Arm local-GPU installer. The Windows x64 app in Parallels can use the cloud interface.
@@ -77,6 +81,17 @@ Install the GPU vendor's driver before running setup. The installer selects the 
 
 The launch screen and Home identify this as a community fork and name the platform’s GPU backend. On Windows, choose **Help → About** for the app version, upstream project, and fork credits.
 
+### Check the Radeon speedup on your own GPU
+
+1. Quit LTX Desktop and run the **community.7** Windows online installer. Start the **LTX-managed engine** once. Existing private engines upgrade their core on startup and reuse downloaded models.
+2. Open `%LOCALAPPDATA%\LTXDesktopAMD\managed-comfy\worker.log`. Look for both `Using pytorch attention` and `Radeon gfx1151 SDPA layout optimization available`. Together they confirm the worker selected the eligible path. Smaller attention calls can still use their original layout.
+3. For a direct timing comparison, close LTX Desktop, open PowerShell and run the two lines below. The installed diagnostic uses synthetic tensors, checks the results for numerical agreement, and reports the local time with and without the optimization. It requires no model download. A full video render also includes model loading, sampling and audio/video decoding.
+
+```powershell
+$resources = "$env:LOCALAPPDATA\Programs\LTXDesktopAMD\application\resources"
+& "$resources\python\python.exe" -I -B "$resources\check_gfx1151_sdpa.py"
+```
+
 ## Render from LTX Desktop - AMD 395 MAX
 
 1. Run the Windows online installer. For an upgrade, close the existing LTX app first. If you built it using GitHub Actions, extract **LTX-AMD-395-MAX-Compact-Setup.exe** from the workflow artifact. Setup recognizes the earlier **LTX Desktop AMD** installation and keeps your projects, settings, and downloaded models.
@@ -104,6 +119,20 @@ A fresh FL2VA Base or Ref2VA download needs **51.53 GB** on Windows or Linux and
 **Optional existing ComfyUI installation on Windows or Linux.** LTX can use a compatible ComfyUI server on the selected GPU already running on this PC on port 8000 or 8188, with the models in that server's folders. If LTX cannot identify that server’s GPU, choose **Use LTX-managed engine** to run on the adapter verified by setup. External Kandinsky installations use their own ComfyUI Manager and need core 0.38.0 or newer. The included engine already meets this requirement. Each model component retains its upstream license. [Kandinsky model and node guide](https://github.com/kandinskylab/kandinsky-6/blob/73b892b730885e02ab58fbf7fc5cb10b78e1e3da/comfyui/README.md#manual-downloads)
 
 ## Publish this code to your GitHub fork
+
+**Updating Peter's existing fork with community.7.** Extract the community.7 compact source ZIP into a new directory. Open PowerShell in the extracted repository and run the commands below. The ZIP includes the `spacespeak-gpu` branch, its release tag and the fork's GitHub remote. Check that `origin` points to `pbeery1live/LTX-Desktop` and that `git tag --points-at HEAD` shows `v1.3.3-community.7` before pushing. If Git reports that the remote branch has advanced, fetch and review the new commits before publishing.
+
+```powershell
+git remote -v
+git status --short --branch
+git tag --points-at HEAD
+git push origin spacespeak-gpu
+git push origin v1.3.3-community.7
+```
+
+To distribute the installers on GitHub, open **Releases → Draft a new release**, select the tag you just pushed, and attach the Windows EXE, Mac ZIP and Ubuntu ZIP listed above. Attach the compact source ZIP for users who want the ready-to-push checkout.
+
+### Creating the fork for the first time from the original community.5 checkout
 
 1. Sign in to GitHub and select **Fork → Create fork** on [Lightricks/LTX-Desktop](https://github.com/Lightricks/LTX-Desktop). If you already have a fork, open it. Copy its HTTPS URL from **Code**.
 2. For the original `v1.3.3-community.5` compact source distribution, extract the compact source ZIP into a new folder, including its hidden `.git` directory. Open a terminal inside the extracted repository. Confirm that `git status --short` is empty. The release tag names the exact tree used to build the installers.

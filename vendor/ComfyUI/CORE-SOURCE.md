@@ -1,6 +1,8 @@
 # ComfyUI core
 
-The Windows AMD installer includes the complete, unmodified official source archive for ComfyUI v0.38.0, released under GPL-3.0. Its license and source notices are also inside the ZIP. The archive contains the complete corresponding source for the private worker. LTX's provisioning and startup code lives in `app/backend/services/amd_comfy_provision.py` and `amd_comfy_bootstrap.py`.
+The Windows AMD installer includes the complete, unmodified official source archive for ComfyUI v0.38.0, released under GPL-3.0. Its license and source notices are also inside the ZIP. LTX's provisioning and startup code lives in `app/backend/services/amd_comfy_provision.py` and `amd_comfy_bootstrap.py`.
+
+Community.7 applies an adaptation of ComfyUI commit `7d9e5a045c13c563a5dcd18c617a985efa6332da` to the extracted private ROCm core. The backport source is included with the application and checks the original and patched file digests. [Backport source](../../app/backend/services/amd_comfy_sdpa.py) · [Upstream change](https://github.com/Comfy-Org/ComfyUI/pull/16726)
 
 | Property | Value |
 | --- | --- |

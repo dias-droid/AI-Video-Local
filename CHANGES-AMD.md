@@ -2,6 +2,12 @@
 
 Original LTX Desktop by Lightricks. Community fork by Peter Beery / SpaceSpeak.com.
 
+## 1.3.3-community.7 (Windows)
+
+- Backports ComfyUI's large key/value tensor layout optimization for PyTorch scaled dot-product attention on `gfx1151`. It applies to eligible MiniMax H3 and other ComfyUI attention calls in the Windows private ROCm worker. [ComfyUI #16726](https://github.com/Comfy-Org/ComfyUI/pull/16726)
+- Upgrades an existing managed core on startup and preserves model files, settings and license acknowledgements. The worker reports whether the GPU exposes the cache information the optimization needs. A weight-free [on-device comparison](checks/check_gfx1151_sdpa.py) times both layouts on the installed worker.
+- Windows NVIDIA shares the community.7 installer and uses CUDA. The Apple silicon installer is community.6 with native M5 INT8 support and the Ubuntu NVIDIA installer is community.5. The README lists supported model options and platform differences.
+
 ## 1.3.3-community.6 (macOS)
 
 - The bundled Mac worker now attempts native Metal 4 INT8 multiplication for supported MiniMax H3 denoiser layers on the M5 family. It checks numerical correctness on the device before using the kernel and logs actual use during generation.
