@@ -11,6 +11,25 @@ export function isInFlightGeneration(generation: Generation): boolean {
   return IN_FLIGHT_STATUSES.has(generation.status);
 }
 
+/** Active wall time of a completed video's final attempt, measured by the queue. */
+export function formatVideoGenerationTime(generation: Generation): string | null {
+  const { started_at, finished_at } = generation;
+  if (
+    generation.status !== "succeeded" ||
+    !generation.outputs.some((asset) => asset.media_kind === "video") ||
+    started_at == null || finished_at == null ||
+    !Number.isSafeInteger(started_at) || !Number.isSafeInteger(finished_at) ||
+    started_at < 0 || finished_at < started_at
+  ) return null;
+
+  const seconds = Math.round((finished_at - started_at) / 1000);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  if (hours > 0) return `${hours}h ${minutes}m ${seconds % 60}sec`;
+  if (minutes > 0) return `${minutes}m ${seconds % 60}sec`;
+  return `${seconds}sec`;
+}
+
 /** True when a later snapshot contains a succeeded id the earlier one did not. */
 export function hasNewSucceededGeneration(
   previous: readonly Generation[] | undefined,

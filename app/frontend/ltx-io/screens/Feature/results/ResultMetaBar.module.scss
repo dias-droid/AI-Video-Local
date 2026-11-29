@@ -63,6 +63,10 @@
 .trailing {
   flex: 0 0 auto;
   min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: var(--spacing-xs);
 }
 
 .timeAgo {

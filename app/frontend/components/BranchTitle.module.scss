@@ -16,3 +16,11 @@
   font-weight: 500;
   letter-spacing: -0.015em;
 }
+
+.version {
+  display: block;
+  margin-top: 0.4em;
+  font-size: clamp(14px, 1.4vw, 18px);
+  font-weight: 500;
+  letter-spacing: normal;
+}

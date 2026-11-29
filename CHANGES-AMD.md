@@ -2,6 +2,12 @@
 
 Original LTX Desktop by Lightricks. Community fork by Peter Beery / SpaceSpeak.com.
 
+## 1.3.3-community.10 (Windows, Apple silicon and Ubuntu NVIDIA)
+
+- The startup title displays the installed desktop version.
+- Completed video previews show elapsed generation time from the saved job timestamps. The label includes prompt preparation and encoding, and excludes waiting in the queue and time spent on earlier attempts.
+- A two-second native LTX 2.5 Keyframes test on the physical Radeon 8060S passed at 720p in community.9. It used five keyframes and 49 output frames at 24 fps. The new release carries those Radeon fixes forward.
+
 ## 1.3.3-community.9 (Windows)
 
 - Added checks for invalid values during native Radeon Fast keyframe encoding, spatial upscaling, denoising and video decoding. Failed BF16 image encoding or upscaling retries with FP32 weights and inputs. A corrupt seeded decode retries the affected chunk from the same latent and generator state before publishing frames.

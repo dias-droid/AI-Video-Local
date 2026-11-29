@@ -9,6 +9,7 @@ import { Check, Copy } from "lucide-react";
 import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
 import { formatRelativeTime } from "../../../lib/formatRelativeTime";
 import {
+  formatVideoGenerationTime,
   type Generation,
 } from "../../../lib/resultsFeedModel";
 import { generationPresentation } from "../../../lib/generationPresentation.ts";
@@ -58,9 +59,10 @@ function CopyPromptButton({ prompt }: { prompt: string }) {
 export function ResultMetaBar({ generation }: { generation: Generation }) {
   const { prompt, badges } = generationPresentation(generation);
   const timeAgo = formatRelativeTime(generation.created_at);
+  const generationTime = formatVideoGenerationTime(generation);
   const negativePromptLine = useGenerationNegativePrompt(generation);
 
-  if (!prompt && badges.length === 0 && !timeAgo) {
+  if (!prompt && badges.length === 0 && !timeAgo && generationTime === null) {
     return null;
   }
 
@@ -103,6 +105,12 @@ export function ResultMetaBar({ generation }: { generation: Generation }) {
         </Flex>
       </Flex>
       <Flex direction="row" gap="md" align="center" className={styles.trailing}>
+        {generationTime !== null && (
+          <Text as="span" size="md" variant="body" className={styles.timeAgo}
+            title="Elapsed generation time, excluding queue wait">
+            Gen time: {generationTime}
+          </Text>
+        )}
         <Text
           as="span"
           size="md"

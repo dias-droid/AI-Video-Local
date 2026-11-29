@@ -13,7 +13,6 @@ DONOR_HASH = "90bad9cc1662e52f3d291ca2e44e2bee5651c5497e1720477317a6c616db7f51"
 ELECTRON_LICENSE_ARCHIVE_HASH = "8e18ef53da62bca6132508721c1f94e06b5773b48d366b95e593479892f0a2fe"
 DONOR_RES = "LTX Desktop.app/Contents/Resources/"
 PRODUCT = "LTX Desktop - SpaceSpeak"
-MAC_VERSION = "1.3.3-community.6"
 BLOCK_SIZE = 4 * 1024**2
 
 
@@ -134,7 +133,7 @@ def build(upstream_zip, electron_zip, output):
         for name in ("LICENSE.txt", "NOTICES.md"):
             add_app_file(name, (APP / name).read_bytes())
         metadata = {key: manifest[key] for key in ("type", "main", "license", "homepage")}
-        metadata.update(version=MAC_VERSION, name="ltx-desktop-spacespeak", productName=PRODUCT,
+        metadata.update(version=manifest["version"], name="ltx-desktop-spacespeak", productName=PRODUCT,
                         description="Community fork of Lightricks LTX Desktop by Peter Beery / SpaceSpeak.com")
         add_app_file("package.json", json.dumps(metadata, indent=2).encode())
 
@@ -175,7 +174,7 @@ def build(upstream_zip, electron_zip, output):
         encoded_header = pack_header(header)
         parts.insert(0, record(encoded_header))
         raw_length = struct.unpack_from("<I", encoded_header, 12)[0]
-        plan = {"version": MAC_VERSION, "parts": parts, "files": loose, "blobs": blobs,
+        plan = {"version": manifest["version"], "parts": parts, "files": loose, "blobs": blobs,
                 "headerHash": digest(encoded_header[16:16 + raw_length])}
         write_entry(payload, "plan.json", json.dumps(plan, separators=(",", ":")).encode())
 
