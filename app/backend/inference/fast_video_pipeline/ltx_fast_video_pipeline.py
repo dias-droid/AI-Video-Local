@@ -10,6 +10,7 @@ import torch
 from inference.types import ImageConditioningInput
 from inference.frame_math import AutoDurationSpec
 from inference.fast_video_pipeline.nag_config import NagConfig
+from inference.fast_video_pipeline.radeon_latent_stages import protect_radeon_latent_stages
 from inference.fast_video_pipeline.windowed_run import (
     WindowEstimate,
     encode_result,
@@ -115,6 +116,7 @@ class LTXFastVideoPipeline:
             quantization=self._quantization,
             offload_mode=self._offload_mode,
         )
+        protect_radeon_latent_stages(self.pipeline, device)
 
     def _run_inference(
         self,
@@ -263,3 +265,4 @@ class LTXFastVideoPipeline:
             offload_mode=self._offload_mode,
             compilation_config=CompilationConfig(),
         )
+        protect_radeon_latent_stages(self.pipeline, self._device)

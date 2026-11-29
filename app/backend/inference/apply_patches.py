@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import platform
 from typing import Any, cast
 
 logger = logging.getLogger(__name__)
@@ -54,6 +55,15 @@ def apply_patches(*, smart_app_control_on: bool = False, allow_sage_attention: b
     del _diffusion_interrupt
     import inference.patches.nag_cross_attention as _nag_cross_attention  # pyright: ignore[reportUnusedImport]  # EXPERIMENTAL: remove once ltx-core supports a negative text context in the distilled path
     del _nag_cross_attention
+    import torch
+    from inference.device import uses_gfx1151_shared_memory
+
+    if uses_gfx1151_shared_memory(platform.system(), torch.device("cuda", 0)):
+        from inference.patches.radeon_chunk_decode import install as install_radeon_chunk_decode
+        from inference.patches.radeon_sdr_encode import install as install_radeon_sdr_encode
+
+        install_radeon_chunk_decode()
+        install_radeon_sdr_encode()
 
     use_sage_attention = allow_sage_attention and os.environ.get("USE_SAGE_ATTENTION", "1") == "1"
     if not use_sage_attention:
@@ -72,7 +82,6 @@ def apply_patches(*, smart_app_control_on: bool = False, allow_sage_attention: b
 
     try:
         from sageattention import sageattn  # type: ignore[reportMissingImports]
-        import torch
         import torch.nn.functional as F
 
         _original_sdpa = F.scaled_dot_product_attention

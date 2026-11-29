@@ -387,3 +387,25 @@ def test_release_log_falls_back_when_decoder_has_no_checkpoint(monkeypatch, capl
     with caplog.at_level("INFO", logger=patch.logger.name):
         patch._release_denoise_weights(object())
     assert "before video VAE decode" in caplog.text
+
+
+@pytest.mark.parametrize("radeon", [False, True])
+def test_fp32_radeon_recovery_prices_the_actual_decode_dtype(monkeypatch, radeon):
+    captured = {}
+    monkeypatch.setattr(patch, "uses_gfx1151_shared_memory", lambda system, device: radeon)
+    monkeypatch.setattr(patch, "is_diffusion_video_vae", lambda path: True)
+    monkeypatch.setattr(patch, "cuda_activation_budget_bytes", lambda device: 24 * 1024**3)
+    monkeypatch.setattr(
+        patch, "tiling_config_for_vae",
+        lambda path, **kwargs: captured.update(kwargs) or _tiles(frames=80, height=576, width=608),
+    )
+    patch._with_post_evict_cuda_tiling(
+        _FakeDecoder(torch.device("cuda")), (torch.ones(1, 4, 19, 22, 40),),
+        {"dtype": torch.float32, "keyframes": object()},
+    )
+    if radeon:
+        assert captured["vae_dtype"] == torch.float32
+        assert captured["keyframes"] is True
+    else:
+        assert "vae_dtype" not in captured
+        assert "keyframes" not in captured

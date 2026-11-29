@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import logging
 import os
+import platform
 import time
 from pathlib import Path
 from typing import Any
@@ -51,6 +52,7 @@ from ltx_pipelines.utils.blocks import VideoDecoder
 from ltx_pipelines.utils.helpers import cleanup_memory, tiling_config_for_vae
 
 from inference.common import is_decode_tile_shortage
+from inference.device import uses_gfx1151_shared_memory
 from inference.patches import diffusion_stage_cache
 
 logger = logging.getLogger(__name__)
@@ -242,6 +244,9 @@ def _with_post_evict_cuda_tiling(
         }
         if optimization is not None:
             recommend_kwargs["diffvae_optimization"] = optimization
+        if kwargs.get("dtype") == torch.float32 and uses_gfx1151_shared_memory(platform.system(), device):
+            recommend_kwargs["vae_dtype"] = torch.float32
+            recommend_kwargs["keyframes"] = kwargs.get("keyframes") is not None
         return _clamp_diffvae_tiles(
             tiling_config_for_vae(checkpoint, **recommend_kwargs),
             height,

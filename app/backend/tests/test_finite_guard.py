@@ -12,7 +12,7 @@ from ltx_pipelines.utils.types import DenoisedLatentResult, VideoAudio
 
 from inference.finite_guard import NonFiniteLatentError, raise_if_nonfinite, wrap_denoiser
 
-needs_mps = pytest.mark.skipif(not torch.backends.mps.is_available(), reason="the guard only reads MPS tensors")
+needs_mps = pytest.mark.skipif(not torch.backends.mps.is_available(), reason="requires an MPS device")
 
 
 def _result(*, video: torch.Tensor | None = None, audio: torch.Tensor | None = None) -> VideoAudio[DenoisedLatentResult]:
@@ -28,8 +28,24 @@ def test_guard_reads_the_field_names_ltx_pipelines_uses() -> None:
     assert "denoised" in {f.name for f in dataclasses.fields(DenoisedLatentResult)}
 
 
-def test_nonfinite_values_off_mps_are_not_checked() -> None:
+def test_cpu_tensors_are_not_checked() -> None:
     raise_if_nonfinite(_result(video=torch.tensor([float("nan")])))
+
+
+@pytest.mark.parametrize(("side", "value"), [("video", float("nan")), ("audio", float("inf"))])
+def test_guarded_radeon_step_rejects_bad_predictions(monkeypatch, side: str, value: float) -> None:
+    # Run real tensor math on CPU while selecting the gfx1151 policy.
+    monkeypatch.setattr("inference.finite_guard.uses_gfx1151_shared_memory", lambda system, device: True)
+    output = _result(**{side: torch.tensor([1.0, value], dtype=torch.bfloat16)})
+    denoise = wrap_denoiser(lambda *args: output)
+    with pytest.raises(NonFiniteLatentError, match=rf"{side} prediction at denoise step 2"):
+        denoise(None, None, None, None, 1)
+
+
+def test_guarded_radeon_step_preserves_finite_predictions(monkeypatch) -> None:
+    monkeypatch.setattr("inference.finite_guard.uses_gfx1151_shared_memory", lambda system, device: True)
+    result = _result(video=torch.ones(5, dtype=torch.bfloat16), audio=torch.zeros(3, dtype=torch.bfloat16))
+    assert wrap_denoiser(lambda **kwargs: result)(step_index=0) is result
 
 
 @needs_mps

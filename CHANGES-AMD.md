@@ -2,6 +2,12 @@
 
 Original LTX Desktop by Lightricks. Community fork by Peter Beery / SpaceSpeak.com.
 
+## 1.3.3-community.9 (Windows)
+
+- Added checks for invalid values during native Radeon Fast keyframe encoding, spatial upscaling, denoising and video decoding. Failed BF16 image encoding or upscaling retries with FP32 weights and inputs. A corrupt seeded decode retries the affected chunk from the same latent and generator state before publishing frames.
+- Native Radeon H.264 encoding uses checked, synchronously copied frames and CPU FP32 BT.709 conversion. Session logs record the first-frame RGB and luma ranges for each segment. Intended solid-color frames remain valid.
+- The new recovery and encoding apply to Windows gfx1151. The Windows installer also serves NVIDIA CUDA. The kit includes the Apple silicon community.6 and Ubuntu NVIDIA community.5 installers.
+
 ## 1.3.3-community.8 (Windows)
 
 - Fixed the local prompt enhancer's device selection for the Windows Radeon 8040S, 8050S and 8060S. Gemma now loads on the CPU for optional prompt rewriting. Native video generation uses the selected Radeon GPU. The previous GPU allocation crashed the backend during native Keyframes and Text to Video on an 8060S.
