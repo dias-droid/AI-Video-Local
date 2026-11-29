@@ -3,8 +3,8 @@
 Builds the Gemma text encoder fresh for a single enhance call and frees it — matching every
 other local Gemma usage in this codebase (``ltx_pipelines.utils.blocks.PromptEncoder.__call__``
 loads/frees it per text-encoding call too; none of them keep it resident). The full
-generation model (including ``lm_head``) is what gets built here, which is why direct
-``generate()``-based enhancement is available at no extra VRAM cost over plain encoding.
+generation model (including ``lm_head``) is used for this step. Windows gfx1151 runs
+this optional step on the CPU.
 
 The root passed in is whichever checkpoint can actually generate for the active model, which is
 not always the one that encodes it: 2.3's Gemma 3 does both, while 2.5 encodes with an
@@ -25,15 +25,22 @@ padding step.
 
 from __future__ import annotations
 
+import logging
+import platform
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 import torch
 
+from runtime_config.accelerator import uses_gfx1151_shared_memory
+
 if TYPE_CHECKING:
     from ltx_core.text_encoders.gemma.encoders.base_encoder import LTXGemmaTextEncoder
     from services.prompt_enhancement.i2v_frames import KeyframeStill, SceneFrame, VideoRole
+
+
+logger = logging.getLogger(__name__)
 
 
 def _generation_kwargs(text_encoder: "LTXGemmaTextEncoder") -> dict[str, Any]:
@@ -116,7 +123,14 @@ class LtxPromptEnhancerPipeline:
             module_ops,
             registry=DummyRegistry(),
         )
-        return builder.build(device=torch.device(self._device), dtype=torch.bfloat16).eval()
+        device = torch.device(self._device)
+        if uses_gfx1151_shared_memory(platform.system(), device):
+            # This autoregressive helper loads a complete Gemma model. On Windows
+            # gfx1151 the HIP allocator can crash the process during that build.
+            # _generate follows the model's device for all text/image inputs.
+            logger.info("Using CPU for local Gemma prompt enhancement on Windows gfx1151.")
+            device = torch.device("cpu")
+        return builder.build(device=device, dtype=torch.bfloat16).eval()
 
     def enhance_t2v(
         self,

@@ -2,6 +2,12 @@
 
 Original LTX Desktop by Lightricks. Community fork by Peter Beery / SpaceSpeak.com.
 
+## 1.3.3-community.8 (Windows)
+
+- Fixed the local prompt enhancer's device selection for the Windows Radeon 8040S, 8050S and 8060S. Gemma now loads on the CPU for optional prompt rewriting. Native video generation uses the selected Radeon GPU. The previous GPU allocation crashed the backend during native Keyframes and Text to Video on an 8060S.
+- Native Windows ROCm startup uses PyTorch's default memory allocator settings unless the user supplies an override. Both the server and its inference library now use the same initialization logic.
+- The Windows installer also supports NVIDIA CUDA. The Mac M5 Metal installer is community.6, and the Ubuntu NVIDIA installer is community.5. See the README for model availability by platform.
+
 ## 1.3.3-community.7 (Windows)
 
 - Backports ComfyUI's large key/value tensor layout optimization for PyTorch scaled dot-product attention on `gfx1151`. It applies to eligible MiniMax H3 and other ComfyUI attention calls in the Windows private ROCm worker. [ComfyUI #16726](https://github.com/Comfy-Org/ComfyUI/pull/16726)

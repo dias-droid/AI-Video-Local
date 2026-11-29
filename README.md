@@ -2,7 +2,7 @@
 
 Original LTX Desktop by Lightricks. Community fork by Peter Beery / SpaceSpeak.com. The fork ships online installers for native Apple silicon, Windows x64 and Ubuntu x86-64. Windows supports NVIDIA CUDA and the gfx1151 Radeon 8040S, 8050S and 8060S in the Ryzen AI Max family. Existing AMD installations keep their app name, installation location and user data.
 
-The **1.3.3-community.7** source release ships the Windows x64 online installer at **community.7**, the Apple silicon online installer at **community.6**, and the Ubuntu NVIDIA online installer at **community.5**. The new rendering change targets the Windows Radeon runtime.
+The **1.3.3-community.8** release includes the Windows x64 online installer at **community.8**, the Apple silicon online installer at **community.6**, and the Ubuntu NVIDIA online installer at **community.5**.
 
 ## Deployment differences in this release
 
@@ -16,6 +16,8 @@ All three desktop installers list **MiniMax H3 FL2VA Base**, **FL2VA 8-step Turb
 | Native macOS, other eligible Apple silicon | Yes | Standard PyTorch Metal (MPS) | Unavailable | Unavailable |
 | Ubuntu 22.04+ x86-64, supported NVIDIA CUDA | Yes | Yes, CUDA | Unavailable | Unavailable |
 | API-only installations, including the Parallels Display Adapter | Unavailable | Catalog only | Unavailable | Unavailable |
+
+**Native LTX on Windows Radeon in community.8.** On the supported gfx1151 GPUs, the optional local Gemma prompt enhancer loads and rewrites prompts on the CPU. Native LTX video inference still uses the Radeon. This addresses a Windows HIP access violation while allocating Gemma weights, seen before sampling in both Keyframes and Text to Video. Local rewriting may take longer. You can use your prompt as entered by turning off **Settings → General → Generation → Auto-enhance on local generation** and submitting a new job. Existing model downloads work with this update. The Windows NVIDIA, Mac Metal and Ubuntu NVIDIA editions retain their existing prompt-enhancement behavior.
 
 **Radeon performance in community.7.** The Windows installer upgrades the private ComfyUI worker for the Radeon 8040S, 8050S and 8060S (`gfx1151`). When ComfyUI selects PyTorch attention, the worker arranges large key/value tensors contiguously before calling scaled dot-product attention. For MiniMax H3 INT8 on a Windows 8060S, the upstream author measured **33m 55s → 10m 50s** for an 864×480, 124-frame, 20-step image-to-video render and reported identical video and audio. That timing is from the upstream benchmark. The fork also includes a model-free timing check for the installed GPU. [Upstream change and measurements](https://github.com/Comfy-Org/ComfyUI/pull/16726)
 
@@ -83,7 +85,7 @@ The launch screen and Home identify this as a community fork and name the platfo
 
 ### Check the Radeon speedup on your own GPU
 
-1. Quit LTX Desktop and run the **community.7** Windows online installer. Start the **LTX-managed engine** once. Existing private engines upgrade their core on startup and reuse downloaded models.
+1. Quit LTX Desktop and run the **community.8** Windows online installer. Start the **LTX-managed engine** once. Existing private engines upgrade their core on startup and reuse downloaded models.
 2. Open `%LOCALAPPDATA%\LTXDesktopAMD\managed-comfy\worker.log`. Look for both `Using pytorch attention` and `Radeon gfx1151 SDPA layout optimization available`. Together they confirm the worker selected the eligible path. Smaller attention calls can still use their original layout.
 3. For a direct timing comparison, close LTX Desktop, open PowerShell and run the two lines below. The installed diagnostic uses synthetic tensors, checks the results for numerical agreement, and reports the local time with and without the optimization. It requires no model download. A full video render also includes model loading, sampling and audio/video decoding.
 
@@ -120,14 +122,14 @@ A fresh FL2VA Base or Ref2VA download needs **51.53 GB** on Windows or Linux and
 
 ## Publish this code to your GitHub fork
 
-**Updating Peter's existing fork with community.7.** Extract the community.7 compact source ZIP into a new directory. Open PowerShell in the extracted repository and run the commands below. The ZIP includes the `spacespeak-gpu` branch, its release tag and the fork's GitHub remote. Check that `origin` points to `pbeery1live/LTX-Desktop` and that `git tag --points-at HEAD` shows `v1.3.3-community.7` before pushing. If Git reports that the remote branch has advanced, fetch and review the new commits before publishing.
+**Updating Peter's existing fork with community.8.** Extract the community.8 compact source ZIP into a new directory. Open PowerShell in the extracted repository and run the commands below. The ZIP includes the `spacespeak-gpu` branch, its release tag and the fork's GitHub remote. Check that `origin` points to `pbeery1live/LTX-Desktop` and that `git tag --points-at HEAD` shows `v1.3.3-community.8` before pushing. If Git reports that the remote branch has advanced, fetch and review the new commits before publishing.
 
 ```powershell
 git remote -v
 git status --short --branch
 git tag --points-at HEAD
 git push origin spacespeak-gpu
-git push origin v1.3.3-community.7
+git push origin v1.3.3-community.8
 ```
 
 To distribute the installers on GitHub, open **Releases → Draft a new release**, select the tag you just pushed, and attach the Windows EXE, Mac ZIP and Ubuntu ZIP listed above. Attach the compact source ZIP for users who want the ready-to-push checkout.

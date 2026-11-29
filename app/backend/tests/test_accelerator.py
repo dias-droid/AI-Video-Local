@@ -10,6 +10,7 @@ import torch
 from runtime_config.accelerator import (
     accelerator_backend,
     accelerator_supports_fp8,
+    uses_gfx1151_shared_memory,
     verify_rocm_execution,
 )
 from services.gpu_info.gpu_info_impl import GpuInfoImpl
@@ -62,7 +63,10 @@ def test_pinned_rocm_checks_gfx1151_architecture_and_known_name_fallback(monkeyp
     monkeypatch.setattr(torch.version, "hip", "7.13.0", raising=False)
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "get_device_name", lambda device: name)
-    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda device: SimpleNamespace(gcnArchName=arch))
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda device: SimpleNamespace(gcnArchName=arch, name=name))
+    assert uses_gfx1151_shared_memory("Windows", torch.device("cuda")) is (expected != "Rerun the Windows installer")
+    assert not uses_gfx1151_shared_memory("Linux", torch.device("cuda"))
+    assert not uses_gfx1151_shared_memory("Windows", torch.device("cpu"))
 
     def fail_compute(*args, **kwargs):
         raise RuntimeError("driver rejected the BF16 operation")

@@ -30,6 +30,23 @@ def accelerator_backend() -> AcceleratorBackend:
     return "cpu"
 
 
+def _is_gfx1151(arch: str, name: str) -> bool:
+    if arch:
+        return arch.split(":")[0] == "gfx1151"
+    return bool(re.search(r"\b(?:8040S|8050S|8060S)\b", name, re.I))
+
+
+def uses_gfx1151_shared_memory(system: str, device: torch.device) -> bool:
+    """Identify the active Windows HIP APU before selecting its native weight storage."""
+    if system != "Windows" or device.type != "cuda" or not getattr(torch.version, "hip", None):
+        return False
+    try:
+        props = torch.cuda.get_device_properties(device)
+        return _is_gfx1151(getattr(props, "gcnArchName", "") or "", props.name)
+    except (RuntimeError, OSError, ValueError):
+        return False
+
+
 def verify_rocm_execution(*, require_gfx1151: bool = False) -> str:
     """Execute two BF16 operations used by the model on the first HIP device."""
     if not getattr(torch.version, "hip", None):
@@ -46,7 +63,7 @@ def verify_rocm_execution(*, require_gfx1151: bool = False) -> str:
     name = torch.cuda.get_device_name(device)
     if require_gfx1151:
         arch = (getattr(torch.cuda.get_device_properties(device), "gcnArchName", "") or "").split(":")[0]
-        if (arch and arch != "gfx1151") or (not arch and not re.search(r"\b(?:8040S|8050S|8060S)\b", name, re.I)):
+        if not _is_gfx1151(arch, name):
             raise RuntimeError(f"The selected HIP adapter is {name} ({arch or 'unknown architecture'}). "
                                "Rerun the Windows installer to select the gfx1151 device.")
     try:

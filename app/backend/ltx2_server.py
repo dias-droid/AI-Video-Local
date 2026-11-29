@@ -26,11 +26,8 @@ if os.environ.get("BACKEND_DEBUG") == "1":
 import logging
 from pathlib import Path
 
-# expandable_segments reduces CUDA allocator fragmentation near full VRAM (helps long/large
-# IC-LoRA runs). Not supported on all platforms (older Windows / non-CUDA) — PyTorch warns and
-# ignores it there. Must be set before importing torch; setdefault lets an explicit env override.
-if os.environ.get("LTX_REQUIRE_ROCM") != "1":
-    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+# Apply the same allocator defaults as a direct inference import before torch loads.
+import inference as _inference  # pyright: ignore[reportUnusedImport]
 
 # Before any mps-sdpa import. Calibration benches the slow pyobjc backend at
 # L<=2048 and can cache fused_min_bytes=None ("always stock"). That then also
